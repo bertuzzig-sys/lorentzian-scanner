@@ -1,0 +1,176 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// Original concept: "Machine Learning: Lorentzian Classification" (c) jdehorty / Justin Dehorty (TradingView).
+// This file is an independent self-contained re-implementation with documented upgrades.
+// FIXED version (2026-12-08). Changes from the supplied script:
+//   1. Training target looks forward: indicator values from 4 bars ago are paired with the price change since (was: the same bar's candle colour).
+//   2. "ADX length" now drives the ADX filter (it was ignored).
+//   3. Stop-loss added (default 8%).
+//   4. Variable `order` renamed (it shadowed Pine's `order` namespace).
+//@version=6
+strategy("Lorentzian kNN Classifier — fixed", shorttitle="Lorentzian+ fixed", overlay=true,
+     initial_capital=100000, default_qty_type=strategy.percent_of_equity, default_qty_value=100,
+     commission_type=strategy.commission.percent, commission_value=0.05,
+     pyramiding=0, max_bars_back=5000, max_labels_count=500, max_lines_count=500)
+
+// ═══════ ① ML CORE ═══════
+grpML      = "① ML Core"
+src        = input.source(close, "Source", group=grpML)
+neighbors  = input.int(8, "Neighbors (k)", minval=1, maxval=100, group=grpML)
+maxBarsBack= input.int(2000, "Training window (bars)", minval=100, group=grpML)
+normLen    = input.int(200, "Feature normalization lookback", minval=20, group=grpML)
+weightDecay= input.float(4.0, "Vote weight decay (by neighbour rank)", minval=0.5, step=0.5, group=grpML)
+minConf    = input.float(0.15, "Confidence dead-zone (0..1)", minval=0.0, maxval=0.9, step=0.05, group=grpML)
+exitConf   = input.float(0.05, "Exit threshold (0..1)", minval=0.0, maxval=0.9, step=0.05, group=grpML)
+horizon    = 4
+
+// ═══════ ② FILTERS ═══════
+grpF      = "② Filters"
+useVolF   = input.bool(true, "Volatility filter", group=grpF)
+volLen    = input.int(10, "ATR length", group=grpF)
+useRegime = input.bool(true, "Regime filter (EMA)", group=grpF)
+regimeLen = input.int(200, "Regime EMA length", group=grpF)
+useAdxF   = input.bool(true, "ADX filter", group=grpF)
+adxLen    = input.int(14, "ADX length", group=grpF)
+adxThresh = input.int(20, "ADX threshold", minval=1, maxval=100, group=grpF)
+stopPct   = input.float(8.0, "Stop-loss %", minval=0.5, step=0.5, group=grpF) / 100
+
+// ═══════ ③ TESTING / BENCHMARK ═══════
+grpT       = "③ Testing (vs Buy & Hold)"
+testStart  = input.time(timestamp("1 Jan 2024 00:00 +0000"), "Test start (no trades before this)", group=grpT)
+allowLong  = input.bool(true, "Allow longs", group=grpT)
+allowShort = input.bool(false, "Allow shorts (leave OFF when benchmarking vs SPY buy&hold)", group=grpT)
+showBench  = input.bool(true, "Show benchmark table", group=grpT)
+
+// ═══════ FEATURES (all scaled to [0,1]) ═══════
+norm01(x, len) =>
+    lo = ta.lowest(x, len)
+    hi = ta.highest(x, len)
+    hi > lo ? (x - lo) / (hi - lo) : 0.5
+
+waveTrend(x, n1, n2) =>
+    esa = ta.ema(x, n1)
+    dev = ta.ema(math.abs(x - esa), n1)
+    ci  = dev != 0 ? (x - esa) / (0.015 * dev) : 0.0
+    ta.ema(ci, n2)
+
+f_rsi  = ta.rsi(src, 14) / 100.0
+f_wt   = norm01(waveTrend(hlc3, 10, 11), normLen)
+f_cci  = norm01(ta.cci(src, 20), normLen)
+[diPlus, diMinus, adxRaw] = ta.dmi(20, 20)
+f_adx  = math.min(adxRaw, 100) / 100.0
+f_rsi9 = ta.rsi(src, 9) / 100.0
+[fp, fm, adxFilter] = ta.dmi(adxLen, adxLen)
+
+// ═══════ LORENTZIAN DISTANCE d = Σ ln(1 + |Δx|) ═══════
+lorentzian(i, a1, a2, a3, a4, a5) =>
+    math.log(1 + math.abs(f_rsi  - array.get(a1, i))) +
+     math.log(1 + math.abs(f_wt   - array.get(a2, i))) +
+     math.log(1 + math.abs(f_cci  - array.get(a3, i))) +
+     math.log(1 + math.abs(f_adx  - array.get(a4, i))) +
+     math.log(1 + math.abs(f_rsi9 - array.get(a5, i)))
+
+// ═══════ TRAINING SET (features paired with what happened AFTER them) ═══════
+var array<float> a1 = array.new<float>()
+var array<float> a2 = array.new<float>()
+var array<float> a3 = array.new<float>()
+var array<float> a4 = array.new<float>()
+var array<float> a5 = array.new<float>()
+var array<int>   yl = array.new<int>()
+
+pastOK = not na(f_rsi[horizon]) and not na(f_wt[horizon]) and not na(f_cci[horizon]) and not na(f_adx[horizon]) and not na(f_rsi9[horizon])
+
+// ═══════ PREDICTION: rank-weighted vote of the k nearest neighbours ═══════
+predict = 0.0
+nTr     = array.size(yl)
+window  = math.min(nTr, maxBarsBack)
+if barstate.isconfirmed and window > neighbors + 5
+    dists = array.new<float>()
+    first = nTr - window
+    for i = first to nTr - 1
+        array.push(dists, lorentzian(i, a1, a2, a3, a4, a5))
+    nearest = array.sort_indices(dists, order.ascending)
+    k     = math.min(neighbors, array.size(nearest))
+    wsum  = 0.0
+    ssum  = 0.0
+    for j = 0 to k - 1
+        w = math.exp(-j / weightDecay)
+        ssum += w * array.get(yl, first + array.get(nearest, j))
+        wsum += w
+    predict := wsum != 0 ? ssum / wsum : 0.0    // in [-1,1]
+
+// Features from `horizon` bars ago, labelled with the move since then (known now: no lookahead)
+if barstate.isconfirmed and pastOK
+    array.push(a1, f_rsi[horizon])
+    array.push(a2, f_wt[horizon])
+    array.push(a3, f_cci[horizon])
+    array.push(a4, f_adx[horizon])
+    array.push(a5, f_rsi9[horizon])
+    array.push(yl, close > close[horizon] ? 1 : -1)
+    if array.size(yl) > maxBarsBack
+        array.shift(a1)
+        array.shift(a2)
+        array.shift(a3)
+        array.shift(a4)
+        array.shift(a5)
+        array.shift(yl)
+
+// ═══════ FILTERS & SIGNALS ═══════
+atrV          = ta.atr(volLen)
+volOK         = not useVolF or atrV > ta.sma(atrV, 50)
+emaReg        = ta.ema(src, regimeLen)
+regimeLongOK  = not useRegime or src > emaReg
+regimeShortOK = not useRegime or src < emaReg
+adxOK         = not useAdxF or adxFilter > adxThresh
+inTest        = time >= testStart
+
+longSig  = barstate.isconfirmed and inTest and allowLong  and predict >  minConf and volOK and regimeLongOK  and adxOK
+shortSig = barstate.isconfirmed and inTest and allowShort and predict < -minConf and volOK and regimeShortOK and adxOK
+
+if longSig
+    strategy.entry("L", strategy.long)
+    if strategy.position_size <= 0
+        strategy.exit("L-stop", from_entry="L", loss=close * stopPct / syminfo.mintick)
+if shortSig
+    strategy.entry("S", strategy.short)
+    if strategy.position_size >= 0
+        strategy.exit("S-stop", from_entry="S", loss=close * stopPct / syminfo.mintick)
+if strategy.position_size > 0
+    strategy.exit("L-stop", from_entry="L", stop=strategy.position_avg_price * (1 - stopPct))
+if strategy.position_size < 0
+    strategy.exit("S-stop", from_entry="S", stop=strategy.position_avg_price * (1 + stopPct))
+if exitConf > 0
+    if strategy.position_size > 0 and predict < -exitConf
+        strategy.close("L", comment="score-exit")
+    if strategy.position_size < 0 and predict > exitConf
+        strategy.close("S", comment="score-exit")
+
+// ═══════ BENCHMARK: strategy vs Buy & Hold of this symbol ═══════
+var float startEq = na
+var float startPx = na
+if barstate.isconfirmed and inTest and na(startEq)
+    startEq := strategy.equity
+    startPx := close
+stratRet = na(startEq) ? na : (strategy.equity / startEq - 1) * 100
+bhRet    = na(startPx) ? na : (close          / startPx - 1) * 100
+alpha    = stratRet - bhRet
+
+var table tb = table.new(position.top_right, 2, 5, bgcolor=color.new(#1a1d29, 10))
+if barstate.islast and showBench
+    table.cell(tb, 0, 0, "Test since",         text_color=color.gray,  text_size=size.small)
+    table.cell(tb, 1, 0, str.format_time(testStart, "yyyy-MM-dd"), text_color=color.gray, text_size=size.small)
+    table.cell(tb, 0, 1, "Strategy",           text_color=color.white, text_size=size.small)
+    table.cell(tb, 1, 1, str.tostring(stratRet, "#.##") + "%", text_color=stratRet >= 0 ? color.lime : color.red, text_size=size.small)
+    table.cell(tb, 0, 2, "Buy & Hold",         text_color=color.white, text_size=size.small)
+    table.cell(tb, 1, 2, str.tostring(bhRet, "#.##") + "%",    text_color=bhRet    >= 0 ? color.lime : color.red, text_size=size.small)
+    table.cell(tb, 0, 3, "Alpha vs B&H",       text_color=color.white, text_size=size.small)
+    table.cell(tb, 1, 3, str.tostring(alpha, "#.##") + "%",    text_color=alpha    >= 0 ? color.aqua : color.orange, text_size=size.small)
+    table.cell(tb, 0, 4, "k / window / decay", text_color=color.gray,  text_size=size.small)
+    table.cell(tb, 1, 4, str.tostring(neighbors) + " / " + str.tostring(maxBarsBack) + " / " + str.tostring(weightDecay), text_color=color.gray, text_size=size.small)
+
+// ═══════ VISUALS & ALERTS ═══════
+plot(emaReg, "Regime EMA", color=color.new(color.orange, 40))
+plotshape(longSig,  "Long",  shape.triangleup,   location.belowbar, color.new(color.lime, 0), size=size.small, text="L")
+plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.new(color.red,  0), size=size.small, text="S")
+bgcolor(not inTest ? color.new(color.gray, 88) : na, title="Before test start (training only, no trades)")
+alertcondition(longSig,  "Lorentzian+ Long",  "Lorentzian+ long signal")
+alertcondition(shortSig, "Lorentzian+ Short", "Lorentzian+ short signal")
