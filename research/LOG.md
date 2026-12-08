@@ -174,3 +174,9 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
   Signals per week: daily 38, 4h 77. Portfolio medians over 15 orderings: A daily -1.2% / 4h +6.4% vs SPY +25.0%; B daily -9.9% / 4h -7.9% vs SPY +5.2%.
 - Second exit (stop or next sell label), net-SPY: A daily +0.34 / 4h -0.13; B daily -0.96 / 4h -0.57.
 - Verdict: NO CLEAR DIFFERENCE between daily and 4h by the rule; NEITHER beats SPY. The 20-slot portfolio result depends heavily on which signals are picked (ranges ~15-25 points).
+
+## 2026-12-08 — Run 015: the supplied "Lorentzian+" Pine strategy, original vs fixed vs scrambled, S&P 500, 0.10%/side
+- Pre-registered: research/runs/2026-12-08_lorentzian-plus.md. Code: research/run015.py (Python replica, look-ahead check passed). Fixed script: research/tv_export/lorentzian_plus_fixed.pine (not compiled in TradingView).
+- Daily, net avg per trade (A 2024-01..2025-06 / B 2025-07..now): ORIGINAL -0.12 / -0.13%; FIXED +0.06 / -0.08%; NULL (scrambled predictions) -0.00 / -0.07%. Minus SPY same moments: FIXED -0.22 / -0.09.
+  Portfolio: FIXED -0.5% / +8.4% vs SPY +30.9% / +17.0%. PF FIXED 1.05 / 0.95. 4h: FIXED -0.10 / -0.01%, also no better than scrambled.
+- Verdict: NOT SUPPORTED. The fixed script's predictions are indistinguishable from scrambled ones; it does not beat SPY. Worst single trades about -22..-30% despite the 8% stop (overnight gaps).
