@@ -167,3 +167,10 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
   Signals before 2 Nov (n 37): +2.13% vs SPY -0.25%. From 2 Nov (n 18): -4.53% vs SPY -3.07% (sheet showed -1.44%). Without the 3 best: -0.97 vs SPY -1.16.
 - This CORRECTS the 30 Nov verdict (avg +1.54%, PF 1.83), which used the Sheet's entry prices. Review rule (200 trades) currently NOT passing (PF < 1.2).
 - Stop levels also used the wrong entry prices; those exits are not re-simulated.
+
+## 2026-12-08 — Run 014: daily vs 4h candles (chart signal only, no scanner filters), S&P 500, 0.10%/side
+- Pre-registered: research/runs/2026-12-08_daily-vs-4h.md. Code: research/run014.py. 467 stocks.
+- Primary exit (8% stop / 10 days), net avg per trade (minus SPY same moments): A 2024-07..2025-12: daily +0.22% (+0.03), 4h +0.32% (-0.12). B 2026: daily +0.66% (+0.06), 4h +0.23% (-0.24).
+  Signals per week: daily 38, 4h 77. Portfolio medians over 15 orderings: A daily -1.2% / 4h +6.4% vs SPY +25.0%; B daily -9.9% / 4h -7.9% vs SPY +5.2%.
+- Second exit (stop or next sell label), net-SPY: A daily +0.34 / 4h -0.13; B daily -0.96 / 4h -0.57.
+- Verdict: NO CLEAR DIFFERENCE between daily and 4h by the rule; NEITHER beats SPY. The 20-slot portfolio result depends heavily on which signals are picked (ranges ~15-25 points).

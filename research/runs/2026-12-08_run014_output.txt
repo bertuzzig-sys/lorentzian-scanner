@@ -1,0 +1,19 @@
+17:21:19  universe S&P 500 (validated universe) [cached] -> 467 tickers
+17:26:38  4h data from 2024-01-11 09:30:00 to 2026-12-07 13:30:00
+
+===== PRIMARY exit: 8% stop / 10 trading days =====
+            period    tf  trades  per week  win%   PF  net avg%  SPY same%  net-SPY  portfolio%  maxDD%  SPY hold%
+A 2024-07..2025-12 daily    2956        38  50.6 1.10      0.22       0.18     0.03        -0.2   -24.6       25.0
+A 2024-07..2025-12    4h    6008        77  51.9 1.15      0.32       0.43    -0.12         4.7   -17.1       25.0
+    B 2026-01..now daily    1840        38  52.6 1.27      0.66       0.60     0.06        -6.3   -15.2        5.2
+    B 2026-01..now    4h    3729        77  49.2 1.08      0.23       0.47    -0.24        -6.5   -16.6        5.2
+
+===== SECOND exit: 8% stop / next sell label =====
+            period    tf  trades  per week  win%   PF  net avg%  SPY same%  net-SPY  portfolio%  maxDD%  SPY hold%
+A 2024-07..2025-12 daily    2956        38  37.3 1.45      1.57       1.22     0.34       -14.9   -22.9       25.0
+A 2024-07..2025-12    4h    6008        77  37.1 1.21      0.52       0.65    -0.13         2.4   -17.5       25.0
+    B 2026-01..now daily    1692        35  34.0 1.01      0.05       1.02    -0.96        -2.8   -18.4        5.2
+    B 2026-01..now    4h    3716        77  34.9 0.98     -0.06       0.52    -0.57       -18.8   -28.6        5.2
+
+Post-run robustness (primary exit, 15 random orderings of the 20-slot portfolio):
+A daily median -1.2% (range -9.7..+4.4) | A 4h median +6.4% (-6.2..+18.6) | B daily median -9.9% (-16.7..+2.0) | B 4h median -7.9% (-14.7..+6.2)
