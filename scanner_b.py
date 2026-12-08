@@ -44,6 +44,7 @@ from tickers import get_universe, filter_excluded, EXCLUDED_TICKERS
 import minervini
 import sheets_logger
 import health
+import scorecard
 
 logging.basicConfig(
     level=logging.INFO,
@@ -168,21 +169,15 @@ def has_near_earnings(ticker: str, trading_days: int = EARNINGS_SKIP_DAYS) -> bo
     Uses yfinance calendar. Defaults to False (allow signal) on any error.
     """
     try:
-        cal = yf.Ticker(ticker).calendar
-        if cal is None or cal.empty:
+        cal = yf.Ticker(ticker).calendar          # dict; "Earnings Date" is a list
+        dates = (cal or {}).get("Earnings Date") or []
+        if not isinstance(dates, (list, tuple)):
+            dates = [dates]
+        today = date.today()
+        upcoming = [d for d in (pd.Timestamp(x).date() for x in dates if not pd.isna(x)) if d >= today]
+        if not upcoming:
             return False
-        # calendar is a DataFrame with dates as columns, rows include 'Earnings Date'
-        if "Earnings Date" in cal.index:
-            earn_date = cal.loc["Earnings Date"].iloc[0]
-        elif isinstance(cal, dict) and "Earnings Date" in cal:
-            earn_date = cal["Earnings Date"]
-        else:
-            return False
-        if pd.isna(earn_date):
-            return False
-        earn_dt = pd.Timestamp(earn_date).normalize()
-        today   = pd.Timestamp(date.today())
-        bdays   = len(pd.bdate_range(today, earn_dt))
+        bdays = len(pd.bdate_range(today, min(upcoming)))
         return 1 <= bdays <= trading_days
     except Exception:
         return False  # if we can't tell, don't block the signal
@@ -431,6 +426,27 @@ def get_market_cap(ticker: str) -> float:
     return mcap
 
 
+def _todays_open(ticker: str):
+    """
+    Today's opening price, or None if there is no bar dated today.
+    fast_info.open returned the PREVIOUS session's open before the bell, which
+    wrote wrong fill prices every winter day (US open 14:30 UTC, pass at 13:45).
+    """
+    bars = yf.Ticker(ticker).history(period="5d", interval="1d", auto_adjust=False)
+    if bars is None or bars.empty or bars.index[-1].date() != date.today():
+        return None
+    price = float(bars["Open"].iloc[-1])
+    return price if price > 0 else None
+
+
+def weekly_scorecard():
+    """Friday: every closed trade net of fees vs SPY on the same days."""
+    try:
+        send_alert(scorecard.build_message(sheets_logger.get_all_rows()))
+    except Exception as exc:
+        log.error("Scorecard failed: %s", exc)
+
+
 def update_entry_prices():
     """
     Second pass ~15 min after US open: replace the morning signal prices
@@ -454,9 +470,8 @@ def update_entry_prices():
     lines = []
     for pos in todays:
         try:
-            fi = yf.Ticker(pos["ticker"]).fast_info
-            today_open = float(fi.open or 0)
-            if today_open <= 0:
+            today_open = _todays_open(pos["ticker"])
+            if today_open is None:      # not open yet / holiday: keep the signal price
                 continue
             gap = (today_open - pos["entry_price"]) / pos["entry_price"] * 100
             ws.update_cell(pos["row_idx"], 4, round(today_open, 2))  # col D = entry_price
@@ -727,6 +742,12 @@ def run_scan():
 
     # ── 1. Load open positions from Sheets ───────────────────────────────────
     open_positions, ws = sheets_logger.get_open_positions()
+    if ws is None and sheets_logger.is_configured():
+        # Without the book there are no exit checks, no dedup and no caps.
+        log.error("Sheets unreachable — scan aborted")
+        send_alert("🚨 <b>Scan skipped: Google Sheet unreachable</b>\n"
+                   "No exits were checked and no signals were produced today. Check open positions yourself.")
+        return
     # Dedup: keep only the first (earliest) row per ticker
     seen: set[str] = set()
     open_positions = [p for p in open_positions if not (p["ticker"] in seen or seen.add(p["ticker"]))]
@@ -1078,9 +1099,11 @@ if __name__ == "__main__":
         run_scan_locked()
     schedule_time = os.getenv("SCAN_TIME_UTC", "23:00")
     schedule.every().day.at(schedule_time).do(run_scan_locked)
-    fill_time = os.getenv("FILL_TIME_UTC", "13:45")
+    fill_time = os.getenv("FILL_TIME_UTC", "14:45")
     schedule.every().day.at(fill_time).do(update_entry_prices)
     log.info("Fill-price update scheduled at %s UTC daily.", fill_time)
+    schedule.every().friday.at("15:30").do(weekly_scorecard)
+    log.info("Weekly scorecard scheduled Fridays 15:30 UTC.")
 
     log.info("Next scheduled run at %s UTC daily.", schedule_time)
     while True:

@@ -50,6 +50,11 @@ EXCLUDED_TICKERS = {
     "ACHR", "JOBY",
     # Defense data analytics (user request)
     "PLTR",
+    # S&P 500 oil & gas, by GICS sub-industry (checked 2026-12-08; refresh when the index changes)
+    "APA", "BKR", "COP", "CVX", "DVN", "EOG", "EQT", "EXE", "FANG", "HAL", "KMI", "MPC",
+    "OKE", "OXY", "PSX", "SLB", "TPL", "TRGP", "VLO", "WMB", "XOM",
+    # S&P 500 aerospace & defense, plus defense contractor LDOS
+    "BA", "GD", "GE", "HII", "HONA", "HWM", "LDOS", "LHX", "LMT", "NOC", "RTX", "TDG", "TXT",
 }
 
 

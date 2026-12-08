@@ -12,6 +12,7 @@ Sheet columns (auto-created if missing):
 
 import os
 import json
+import time
 import base64
 import logging
 from datetime import date, timedelta
@@ -28,7 +29,24 @@ HEADERS = [
 COL = {h: i + 1 for i, h in enumerate(HEADERS)}
 
 
+RETRY_WAITS = (10, 60, 180)   # seconds; Google returns brief 503s
+
+
+def is_configured() -> bool:
+    return bool(os.getenv("GOOGLE_SHEETS_CREDS") and os.getenv("GOOGLE_SHEET_ID"))
+
+
 def _get_worksheet():
+    """Return gspread worksheet (retrying transient failures), or None."""
+    for wait in RETRY_WAITS:
+        ws = _open_worksheet()
+        if ws is not None or not is_configured():
+            return ws
+        time.sleep(wait)
+    return _open_worksheet()
+
+
+def _open_worksheet():
     """Return gspread worksheet, or None if not configured."""
     creds_b64 = os.getenv("GOOGLE_SHEETS_CREDS", "")
     sheet_id  = os.getenv("GOOGLE_SHEET_ID", "")
@@ -109,6 +127,18 @@ def log_signals(scan_date: str, buys: list, reentries: list) -> None:
             log.info("Logged %d signals to Sheets", len(rows))
         except Exception as exc:
             log.error("Failed to log signals: %s", exc)
+
+
+def get_all_rows() -> list:
+    """Every row of the Signals tab as dicts (empty list on error)."""
+    ws = _get_worksheet()
+    if ws is None:
+        return []
+    try:
+        return ws.get_all_records()
+    except Exception as exc:
+        log.error("Failed to read rows: %s", exc)
+        return []
 
 
 def get_open_positions() -> tuple[list, object]:

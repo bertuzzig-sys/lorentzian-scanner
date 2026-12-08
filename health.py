@@ -37,8 +37,8 @@ def evaluate(m: dict) -> list[tuple[str, str]]:
     src = m.get("universe_src") or ""
     if "STATIC" in src.upper():
         add(SEV_CRIT, f"Universe on STATIC fallback ({src}) — both live sources failed")
-    elif "Wikipedia" in src:
-        add(SEV_WARN, f"Universe fell back to {src} — Yahoo screener unavailable")
+    elif src and not src.startswith("S&P 500"):
+        add(SEV_WARN, f"Universe fell back to {src} — not the validated S&P 500")
 
     size = m.get("universe_size")
     if isinstance(size, int) and size < MIN_UNIVERSE_SIZE:

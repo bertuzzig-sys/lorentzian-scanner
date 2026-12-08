@@ -30,7 +30,8 @@ Goal: a reliable, evidence-based signal system — NOT a TradingView mirror.
 - Early Signal Flip filter: reject flips within 4 bars of previous flip.
 - OBV rejected. IEX volume is ~3% sample -> volume filter 100K, not 1M.
 - Universe config must match the validated universe.
-- Excluded sectors: oil/gas, defense, weapons, drones (29 tickers hardcoded).
+- Excluded sectors: oil/gas, defense, weapons, drones (hardcoded in tickers.py, incl. S&P 500 names; refresh when the index changes).
+- Sheet entry_price is unreliable for many rows from 2026-11-02 (fill pass ran before the winter US open). Use scorecard.py (real opens) for live results.
 
 ## How Gianluca works
 - Short, direct prompts; concise, practical answers. Works alone.

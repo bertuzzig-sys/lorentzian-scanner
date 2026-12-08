@@ -158,3 +158,12 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
 - Verdict by the pre-registered rule: both variants "SURVIVE" all three windows (lose less than SPY, smaller drawdown), but the pre-registered caution applies: they LOST money in each window (per-trade averages negative in 2008, 2020, and slightly in 2022) and the "survival" mostly reflects partial cash/exposure (~70% invested), not a profit. The stricter reading (made money per trade in the bad years): NOT met.
 - Reading: over 21 years the scanner earned about +0.2..+0.3% per trade after costs and compounded to only +43% (about 2% a year) vs SPY +842%; H-B (the 'better' variant in 2022-2026) is worse than BASE over the long run (+21% vs +43%, deeper 2008 loss). The 2022-2026 results were a favourable window. The H-B / v11.4 idea is not supported over the long history.
 - Caveats: survivors-only list flatters every year, 2008 most; half the universe; no flip exit; costs assumed. A pass would be weak evidence; this fail-to-beat-SPY is strong evidence.
+
+## 2026-12-08 — Health review: four defects, and corrected live results
+- Source: the cloud task "Lorentzian daily health review" reported DEGRADED; every main claim verified in code.
+- Defects: (1) fill-price pass at 13:45 UTC wrote the PREVIOUS session's open after US clocks changed (1 Nov); (2) earnings filter never fired (dict has no .empty; error swallowed);
+  (3) S&P 500 oil/gas and defense names passed the exclusion list (only 2 of 503 excluded) since the 17 Sep universe switch; (4) an unreachable Sheet meant a blind scan.
+- Live results since 17 Sep recomputed with real opens, 55 closed trades, after 0.2% costs: win 51%, PF 0.98, avg -0.05% vs SPY same days -1.17% (+1.13).
+  Signals before 2 Nov (n 37): +2.13% vs SPY -0.25%. From 2 Nov (n 18): -4.53% vs SPY -3.07% (sheet showed -1.44%). Without the 3 best: -0.97 vs SPY -1.16.
+- This CORRECTS the 30 Nov verdict (avg +1.54%, PF 1.83), which used the Sheet's entry prices. Review rule (200 trades) currently NOT passing (PF < 1.2).
+- Stop levels also used the wrong entry prices; those exits are not re-simulated.
