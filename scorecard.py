@@ -5,7 +5,7 @@ Review rule (agreed 2026-11-30): at 200 closed trades keep the scanner only if t
 average net trade beats SPY on the same days by >= 0.3 points AND profit factor >= 1.2.
 
 Entry = the real opening price on the scan date, taken from price history, NOT the
-Sheet's entry_price (wrong for many rows from 2026-11-02, see _todays_open).
+Sheet's entry_price (wrong for many rows from 2026-11-02, see _entry_open in scanner_b.py).
 Exit = the Sheet's exit_price (previous close at the exit scan: slightly optimistic).
 Counts S&P 500 era signals only. Reporting only: it never changes signals.
 """

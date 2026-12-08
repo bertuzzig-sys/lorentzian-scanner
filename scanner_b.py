@@ -426,16 +426,17 @@ def get_market_cap(ticker: str) -> float:
     return mcap
 
 
-def _todays_open(ticker: str):
+def _entry_open(ticker: str, scan_date: str):
     """
-    Today's opening price, or None if there is no bar dated today.
-    fast_info.open returned the PREVIOUS session's open before the bell, which
-    wrote wrong fill prices every winter day (US open 14:30 UTC, pass at 13:45).
+    The opening price a signal could actually be filled at: the open of the first
+    session on or after its scan date. None while that session has not started.
+    (fast_info.open returned the PREVIOUS session's open before the bell, which
+    wrote wrong fill prices every winter day: US open 14:30 UTC, pass at 13:45.)
     """
-    bars = yf.Ticker(ticker).history(period="5d", interval="1d", auto_adjust=False)
-    if bars is None or bars.empty or bars.index[-1].date() != date.today():
+    bars = yf.Ticker(ticker).history(start=scan_date, interval="1d", auto_adjust=False)
+    if bars is None or bars.empty:
         return None
-    price = float(bars["Open"].iloc[-1])
+    price = float(bars["Open"].iloc[0])
     return price if price > 0 else None
 
 
@@ -449,13 +450,12 @@ def weekly_scorecard():
 
 def update_entry_prices():
     """
-    Second pass ~15 min after US open: replace the morning signal prices
-    (previous close) with the actual opening price in Sheets.
-    Keeps P&L and stop-loss anchored to the realistic fill price.
+    Second pass after the US open: set every OPEN row's entry_price to the real
+    opening price. Covering all open rows (not just today's) repairs rows missed
+    by a Sheets outage or written wrongly earlier, so stops use the right price.
     """
     if date.today().weekday() >= 5:
         return
-    today = date.today().isoformat()
     try:
         positions, ws = sheets_logger.get_open_positions()
     except Exception as exc:
@@ -463,19 +463,15 @@ def update_entry_prices():
         return
     if not ws:
         return
-    todays = [p for p in positions if p["scan_date"] == today]
-    if not todays:
-        log.info("Fill-price update: no signals logged today.")
-        return
     lines = []
-    for pos in todays:
+    for pos in positions:
         try:
-            today_open = _todays_open(pos["ticker"])
-            if today_open is None:      # not open yet / holiday: keep the signal price
+            real = _entry_open(pos["ticker"], pos["scan_date"])
+            if real is None or abs(real - pos["entry_price"]) < 0.01:
                 continue
-            gap = (today_open - pos["entry_price"]) / pos["entry_price"] * 100
-            ws.update_cell(pos["row_idx"], 4, round(today_open, 2))  # col D = entry_price
-            lines.append(f"{pos['ticker']}: ${pos['entry_price']} -> ${today_open:.2f} ({gap:+.1f}% gap)")
+            gap = (real - pos["entry_price"]) / pos["entry_price"] * 100
+            ws.update_cell(pos["row_idx"], 4, round(real, 2))  # col D = entry_price
+            lines.append(f"{pos['ticker']}: ${pos['entry_price']} -> ${real:.2f} ({gap:+.1f}%)")
         except Exception as exc:
             log.warning("Fill update error %s: %s", pos["ticker"], exc)
     if lines:
