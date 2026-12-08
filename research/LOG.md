@@ -180,3 +180,13 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
 - Daily, net avg per trade (A 2024-01..2025-06 / B 2025-07..now): ORIGINAL -0.12 / -0.13%; FIXED +0.06 / -0.08%; NULL (scrambled predictions) -0.00 / -0.07%. Minus SPY same moments: FIXED -0.22 / -0.09.
   Portfolio: FIXED -0.5% / +8.4% vs SPY +30.9% / +17.0%. PF FIXED 1.05 / 0.95. 4h: FIXED -0.10 / -0.01%, also no better than scrambled.
 - Verdict: NOT SUPPORTED. The fixed script's predictions are indistinguishable from scrambled ones; it does not beat SPY. Worst single trades about -22..-30% despite the 8% stop (overnight gaps).
+
+## 2026-12-08 — Run 016: Fair Value Gap retest paired with Lorentzian, daily, S&P 500, 0.10%/side
+- Hypothesis: FVG retest while Lorentzian is in buy state beats the FVG retest alone, a similar dip with no gap, and SPY over the same days.
+- Rationale: the gap marks one-sided buying, the retest gives an entry, Lorentzian filters direction.
+- Pre-registered: research/runs/2026-12-08_fvg-lorentzian.md. Code: research/run016.py (c5e3657, look-ahead check passed on 3 stocks). 464 stocks, nothing tuned.
+- 8% stop / 10 days, net avg per trade, A 2018-2021 / B 2022-now: FVG +0.02 / +0.22%; FVG+LOR -0.10 / +0.28%; CONTROL -0.16 / +0.31%.
+  Minus SPY same days: FVG+LOR -0.24 / +0.06. Win 51.7 / 50.7%. PF 0.95 / 1.12. Trades 4982 / 7146.
+  Portfolio FVG+LOR +16.8% / +5.8% vs SPY hold +77.3% / +51.4%.
+- Verdict: NOT SUPPORTED. Adding Lorentzian made the gap entry worse in A and barely changed it in B; in B the no-gap dip did as well.
+- Notes: zone-bottom stop (information only) did not change the conclusion. Dollar-volume thirds used instead of market cap; no third rescues it in both periods. Survivorship flatters all arms.
