@@ -1,0 +1,34 @@
+18:27:11  99389 trades
+
+===== PRIMARY: stop or 5 days (worst case on fill day) =====
+     period        arm  trades  win%   PF  net avg%  SPY same%  net-SPY  portfolio%  maxDD%  SPY hold%
+A 2018-2021  HolyGrail    1512  44.2 0.84     -0.23       0.20    -0.43       -17.1   -21.4       77.3
+A 2018-2021 HG control    2245  44.6 0.88     -0.17       0.44    -0.61        -6.7   -13.6       77.3
+A 2018-2021 TurtleSoup    3758  26.0 0.72     -0.39       0.20    -0.59       -37.1   -40.5       77.3
+A 2018-2021 TS control    6549  30.4 0.88     -0.17       0.11    -0.28       -28.5   -47.1       77.3
+ B 2022-now  HolyGrail    1742  40.8 0.94     -0.09       0.24    -0.33        -5.5   -15.2       55.4
+ B 2022-now HG control    2066  39.1 0.83     -0.27       0.18    -0.45       -20.9   -23.7       55.4
+ B 2022-now TurtleSoup    5315  21.1 0.61     -0.54       0.10    -0.64       -67.6   -67.6       55.4
+ B 2022-now TS control    9944  28.1 0.86     -0.19       0.06    -0.25       -45.0   -47.5       55.4
+
+===== INFO: best case on fill day =====
+     period        arm  trades  win%   PF  net avg%  SPY same%  net-SPY  portfolio%  maxDD%  SPY hold%
+A 2018-2021  HolyGrail    1512  46.0 0.89     -0.15       0.19    -0.34       -12.1   -18.8       77.3
+A 2018-2021 HG control    2245  47.2 0.97     -0.04       0.44    -0.48         8.0   -10.9       77.3
+A 2018-2021 TurtleSoup    3758  35.3 0.95     -0.08       0.16    -0.24        -3.3   -33.2       77.3
+A 2018-2021 TS control    6549  36.5 0.96     -0.06       0.12    -0.18       -27.8   -51.8       77.3
+ B 2022-now  HolyGrail    1742  44.2 1.04      0.06       0.24    -0.17         8.1   -11.3       55.4
+ B 2022-now HG control    2066  42.9 0.96     -0.06       0.17    -0.23         0.4    -9.3       55.4
+ B 2022-now TurtleSoup    5313  31.0 0.88     -0.17       0.18    -0.35       -24.5   -26.3       55.4
+ B 2022-now TS control    9942  33.1 0.89     -0.17       0.07    -0.23       -34.0   -37.5       55.4
+
+===== INFO: with target =====
+     period        arm  trades  win%   PF  net avg%  SPY same%  net-SPY  portfolio%  maxDD%  SPY hold%
+A 2018-2021  HolyGrail    1512  48.3 0.79     -0.29       0.17    -0.46       -20.5   -23.5       77.3
+A 2018-2021 HG control    2245  49.8 0.81     -0.26       0.34    -0.60        -7.7   -13.9       77.3
+A 2018-2021 TurtleSoup    3758  26.1 0.72     -0.39       0.20    -0.59       -37.5   -41.1       77.3
+A 2018-2021 TS control    6549  30.4 0.89     -0.16       0.11    -0.27       -28.1   -46.5       77.3
+ B 2022-now  HolyGrail    1742  44.8 0.90     -0.15       0.22    -0.37       -10.5   -15.0       55.4
+ B 2022-now HG control    2066  44.8 0.82     -0.27       0.18    -0.45       -21.5   -24.1       55.4
+ B 2022-now TurtleSoup    5315  21.2 0.60     -0.56       0.10    -0.66       -69.1   -69.1       55.4
+ B 2022-now TS control    9944  28.1 0.86     -0.19       0.06    -0.25       -46.2   -48.1       55.4

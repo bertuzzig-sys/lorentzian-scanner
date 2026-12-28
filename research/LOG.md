@@ -190,3 +190,10 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
   Portfolio FVG+LOR +16.8% / +5.8% vs SPY hold +77.3% / +51.4%.
 - Verdict: NOT SUPPORTED. Adding Lorentzian made the gap entry worse in A and barely changed it in B; in B the no-gap dip did as well.
 - Notes: zone-bottom stop (information only) did not change the conclusion. Dollar-volume thirds used instead of market cap; no third rescues it in both periods. Survivorship flatters all arms.
+
+## 2026-12-28 — Run 018: Raschke Holy Grail and Turtle Soup Plus One, daily, long, S&P 500, 0.10%/side
+- Hypotheses: H-1 first pullback to the 20 EMA after a strong trend beats the same pullback without one, and SPY. H-2 reclaim of a broken 20-day low beats buying the breakdown, and SPY.
+- Pre-registered: research/runs/2026-12-28_raschke.md. Code: research/run018.py (3ddec5a, look-ahead check passed on 3 stocks). Stop or 5 days.
+- Net avg per trade, A 2018-2021 / B 2022-now (worst case on fill day): HolyGrail -0.23 / -0.09%; its control -0.17 / -0.27%; TurtleSoup -0.39 / -0.54%; its control -0.17 / -0.19%.
+  Minus SPY same days: HolyGrail -0.43 / -0.33; TurtleSoup -0.59 / -0.64. Trades 1512/1742 and 3758/5315.
+- Verdict: BOTH NOT SUPPORTED. Negative after costs in both periods; best-case fill assumption and target exit do not change the verdict.
