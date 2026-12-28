@@ -109,6 +109,8 @@ CANARY_TICKERS     = [t.strip() for t in os.getenv(
     "CANARY_TICKERS", "MU,SNDK,CRDO,BE,RIOT,ARWR").split(",") if t.strip()]
 VOLUME_MIN_RATIO   = 0.80     # today's volume must be ≥ 80% of 20-day avg
 
+SIGNAL_DAYS = 365   # calendar days of history the Lorentzian signal sees
+
 # ── Minervini Trend Template (v12 candidate — OFF until backtested) ──────────
 # Gates long signals on the 8-point trend template. Defaults to OFF so the
 # deploy is a no-op; enable with USE_MINERVINI=true only after backtest.py
@@ -543,7 +545,7 @@ def fetch_all_bars(tickers, days=None):
     # the window when the gate is on, so enabling it is the single switch that
     # changes download volume.
     if days is None:
-        days = 500 if USE_MINERVINI else 365
+        days = 500 if USE_MINERVINI else SIGNAL_DAYS
     all_data   = {}
     chunk_size = 50
     n_chunks   = (len(tickers) + chunk_size - 1) // chunk_size
@@ -593,6 +595,9 @@ def _clean_df(raw, sym):
 
 def _run_lc(df):
     """Run LorentzianClassification; return (last_row, vote_int, signal_int)."""
+    # The signal depends on how much history it sees. Keep it at SIGNAL_DAYS even when
+    # a longer download is made for the Minervini template.
+    df   = df[df.index > df.index[-1] - pd.Timedelta(days=SIGNAL_DAYS)]
     lc   = LorentzianClassification(df, features=_LC_FEATURES, filterSettings=_LC_FILTERS)
     last = lc.df.iloc[-1]
     return last, int(last["prediction"]), int(last["signal"])
