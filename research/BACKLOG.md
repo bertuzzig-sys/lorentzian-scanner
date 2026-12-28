@@ -4,7 +4,7 @@ Pick 1–3 items per run. Each needs a written rationale first (see `PROTOCOL.md
 
 1. **Run `event_study.py` on real data.** Scaffold is built and self-tested only.
    Hypothesis: KNN divergence vs TradingView -> d+1 overnight gap-and-fade.
-2. **Fix `MIN_MARKET_CAP` and re-test the Minervini gate.** Current config misconfigured
+2. **[DONE run 017: not supported] Fix `MIN_MARKET_CAP` and re-test the Minervini gate.** Current config misconfigured
    (PF 1.40 large caps vs 0.90 small caps; IWM benchmark). Gate stays disabled
    (`USE_MINERVINI=false`) until re-tested.
 3. **[DONE run 001 — see LOG.md; follow-up: parity + flip exit] Re-validate the ~55% win rate post-KNN rewrite.** The figure predates the rewrite.

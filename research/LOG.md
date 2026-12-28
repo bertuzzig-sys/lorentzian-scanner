@@ -197,3 +197,11 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
 - Net avg per trade, A 2018-2021 / B 2022-now (worst case on fill day): HolyGrail -0.23 / -0.09%; its control -0.17 / -0.27%; TurtleSoup -0.39 / -0.54%; its control -0.17 / -0.19%.
   Minus SPY same days: HolyGrail -0.43 / -0.33; TurtleSoup -0.59 / -0.64. Trades 1512/1742 and 3758/5315.
 - Verdict: BOTH NOT SUPPORTED. Negative after costs in both periods; best-case fill assumption and target exit do not change the verdict.
+
+## 2026-12-28 — Run 017: Minervini gate on the live S&P 500 setup, daily, 0.10%/side
+- Hypothesis: the Minervini template (criteria 1-7 + RS >= 70) raises the result per trade without lowering the portfolio.
+- Pre-registered: research/runs/2026-12-28_minervini-sp500.md. Code: research/run017.py (1d754bb; only added a NumPy 2 compatibility shim after). 464 stocks, 8% stop / 10 days.
+- Net avg per trade, A 2019-2022 / B 2023-now: OFF +0.34 / +0.36%; ON +0.09 / +0.20%; no-RS +0.16 / +0.10%. n 1772/1908 vs 436/500. PF OFF 1.16/1.17, ON 1.04/1.08.
+  Portfolio OFF +13.0 / +24.3%, ON +3.5 / +6.8%, SPY +63.4 / +104.5%. Max drawdown OFF -22.5 / -12.7, ON -15.9 / -11.2.
+- Verdict: NOT SUPPORTED. Keep USE_MINERVINI=false. This closes BACKLOG item 2.
+- Notes: local run used newer NumPy/pandas than Railway. Branch fix/minervini-window keeps the signal on 365 days if the gate is ever turned on.
