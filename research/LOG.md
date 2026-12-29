@@ -205,3 +205,11 @@ Append-only. One entry per test, including failures. Template is in `PROTOCOL.md
   Portfolio OFF +13.0 / +24.3%, ON +3.5 / +6.8%, SPY +63.4 / +104.5%. Max drawdown OFF -22.5 / -12.7, ON -15.9 / -11.2.
 - Verdict: NOT SUPPORTED. Keep USE_MINERVINI=false. This closes BACKLOG item 2.
 - Notes: local run used newer NumPy/pandas than Railway. Branch fix/minervini-window keeps the signal on 365 days if the gate is ever turned on.
+
+## 2026-12-29 — Run 019: Machine Learning Supertrend [Aslan], alone and with FVG, daily, long, S&P 500, 0.10%/side
+- Hypotheses: H-1 the script's Buy signals beat SPY, the same script with auto-tune off, and random days. H-2 FVG retest while ML Supertrend is bullish beats SPY, FVG alone, and random days.
+- Pre-registered: research/runs/2026-12-29_ml-supertrend.md. Code: research/mlst.py (matches a DGX chart: line, band, ATR, probe WR, grid cell; signals 49/91 vs 50/91; no look-ahead), research/run019.py.
+- 8% stop / 5 days, net avg per trade, A 2018-2021 / B 2022-now: ML Buy -0.14 / -0.44%; auto-tune OFF -0.15 / -0.42%; RANDOM +0.02 / -0.02%; FVG -0.11 / +0.04%; FVG+ML -0.10 / +0.08%.
+  Minus SPY same days: ML Buy -0.25 / -0.39; FVG+ML -0.22 / -0.01.
+- Verdict: BOTH NOT SUPPORTED. The auto-tuning adds nothing measurable; the Buy signals did no better than random days at 5-10 days.
+- Info: holding until the trend turns bearish, ML Buy beat random days (+0.98 vs +0.19, +0.45 vs -0.01) but still trailed SPY (-0.30, -0.14). Not a pre-registered rule.
